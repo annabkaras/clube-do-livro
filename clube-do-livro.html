@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Clube do Livro — Vote!</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #FAF7F2;
+    --surface: #FFFFFF;
+    --ink: #1A1410;
+    --ink-muted: #6B5E52;
+    --ink-faint: #B8A99A;
+    --accent: #C4572A;
+    --accent-soft: #F5E6DF;
+    --green: #2E6B4F;
+    --green-soft: #E0EDE6;
+    --border: #E8DDD4;
+    --serif: 'Playfair Display', Georgia, serif;
+    --sans: 'DM Sans', system-ui, sans-serif;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--ink);
+    min-height: 100vh;
+  }
+
+  /* ── HEADER ── */
+  header {
+    background: var(--ink);
+    color: var(--bg);
+    padding: 48px 40px 36px;
+    position: relative;
+    overflow: hidden;
+  }
+  header::before {
+    content: '📚';
+    position: absolute;
+    right: 40px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 96px;
+    opacity: 0.08;
+    pointer-events: none;
+  }
+  header h1 {
+    font-family: var(--serif);
+    font-size: clamp(28px, 5vw, 46px);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+    margin-bottom: 8px;
+  }
+  header p {
+    font-size: 15px;
+    color: #B8A99A;
+    font-weight: 300;
+  }
+
+  /* ── LEGEND ── */
+  .legend {
+    display: flex;
+    gap: 20px;
+    flex-wrap: wrap;
+    padding: 16px 40px;
+    background: var(--ink);
+    border-top: 1px solid #2C2520;
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12px;
+    color: #8A7A70;
+    font-weight: 400;
+  }
+  .legend-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  /* ── TABS ── */
+  .tabs {
+    display: flex;
+    gap: 0;
+    padding: 0 40px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+  }
+  .tab {
+    padding: 14px 24px;
+    font-size: 13px;
+    font-family: var(--sans);
+    font-weight: 500;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    color: var(--ink-muted);
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+    transition: color 0.15s, border-color 0.15s;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    font-size: 11px;
+  }
+  .tab:hover { color: var(--ink); }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+  /* ── MAIN LAYOUT ── */
+  main {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 36px 40px 60px;
+  }
+
+  /* ── VOTER INPUT ── */
+  .voter-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 28px;
+    flex-wrap: wrap;
+  }
+  .voter-row label {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--ink-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .voter-input {
+    padding: 9px 14px;
+    font-size: 14px;
+    font-family: var(--sans);
+    border: 1.5px solid var(--border);
+    border-radius: 6px;
+    background: var(--surface);
+    color: var(--ink);
+    width: 200px;
+    transition: border-color 0.15s;
+    outline: none;
+  }
+  .voter-input:focus { border-color: var(--accent); }
+  .voter-input.error { border-color: #C4572A; background: #FDF0EC; }
+
+  /* ── BOOK GRID ── */
+  .book-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+    gap: 20px;
+  }
+
+  /* ── BOOK CARD ── */
+  .book-card {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    transition: transform 0.15s, border-color 0.15s, box-shadow 0.15s;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+  }
+  .book-card.available:hover {
+    transform: translateY(-3px);
+    border-color: #C4A090;
+    box-shadow: 0 8px 24px rgba(196,87,42,0.1);
+  }
+  .book-card.selected {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(196,87,42,0.15);
+  }
+  .book-card.done { opacity: 0.5; }
+  .book-card.current {
+    border-color: var(--green);
+    box-shadow: 0 0 0 2px rgba(46,107,79,0.2);
+  }
+  .book-card.done .card-body,
+  .book-card.done .cover-wrap { pointer-events: none; }
+
+  /* Cover */
+  .cover-wrap {
+    width: 100%;
+    aspect-ratio: 2/3;
+    background: linear-gradient(135deg, #EDE3D8 0%, #D9CBBA 100%);
+    position: relative;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+  .cover-wrap img {
+    width: 100%; height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .cover-placeholder {
+    width: 100%; height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 16px;
+    text-align: center;
+  }
+  .cover-placeholder .book-icon {
+    font-size: 36px;
+    opacity: 0.4;
+  }
+  .cover-placeholder span {
+    font-family: var(--serif);
+    font-size: 13px;
+    color: var(--ink-muted);
+    line-height: 1.3;
+  }
+
+  /* Status badge */
+  .status-badge {
+    position: absolute;
+    top: 8px; left: 8px;
+    font-size: 10px;
+    font-weight: 500;
+    padding: 3px 8px;
+    border-radius: 20px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .badge-done { background: rgba(26,20,16,0.7); color: #B8A99A; }
+  .badge-current { background: var(--green); color: #E0EDE6; }
+
+  /* Card body */
+  .card-body {
+    padding: 14px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+  .card-title {
+    font-family: var(--serif);
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--ink);
+    line-height: 1.3;
+    margin-bottom: 3px;
+  }
+  .card-author {
+    font-size: 12px;
+    color: var(--ink-muted);
+    margin-bottom: 8px;
+  }
+  .card-genre {
+    display: inline-block;
+    font-size: 10px;
+    padding: 2px 8px;
+    border-radius: 20px;
+    background: var(--bg);
+    color: var(--ink-muted);
+    border: 1px solid var(--border);
+    margin-bottom: 8px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    font-weight: 500;
+  }
+  .card-synopsis {
+    font-size: 12px;
+    color: var(--ink-muted);
+    line-height: 1.55;
+    flex: 1;
+    display: -webkit-box;
+    -webkit-line-clamp: 4;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .card-proposer {
+    font-size: 11px;
+    color: var(--ink-faint);
+    margin-top: 10px;
+  }
+
+  /* Vote button */
+  .vote-btn {
+    width: 100%;
+    margin-top: 10px;
+    padding: 8px;
+    font-size: 12px;
+    font-family: var(--sans);
+    font-weight: 500;
+    border-radius: 6px;
+    border: 1.5px solid var(--border);
+    background: transparent;
+    color: var(--ink-muted);
+    cursor: pointer;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    transition: all 0.15s;
+  }
+  .vote-btn:hover { background: var(--bg); border-color: #C4A090; color: var(--ink); }
+  .vote-btn.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+
+  /* ── SUBMIT AREA ── */
+  .submit-area {
+    margin-top: 32px;
+    padding-top: 24px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  .submit-btn {
+    padding: 11px 28px;
+    background: var(--accent);
+    color: #FDF5F0;
+    border: none;
+    border-radius: 6px;
+    font-size: 13px;
+    font-family: var(--sans);
+    font-weight: 500;
+    cursor: pointer;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    transition: background 0.15s, transform 0.1s;
+  }
+  .submit-btn:hover { background: #A8431E; transform: translateY(-1px); }
+  .submit-btn:active { transform: translateY(0); }
+  .submit-btn:disabled { opacity: 0.35; cursor: not-allowed; transform: none; }
+  .selected-label { font-size: 14px; color: var(--ink-muted); }
+  .confirm-msg {
+    font-size: 13px;
+    color: var(--green);
+    font-weight: 500;
+    display: none;
+  }
+
+  /* ── RESULTS ── */
+  .results-header {
+    font-size: 13px;
+    color: var(--ink-muted);
+    margin-bottom: 20px;
+  }
+  .result-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 16px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    margin-bottom: 10px;
+  }
+  .result-rank {
+    font-family: var(--serif);
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--ink-faint);
+    width: 28px;
+    text-align: center;
+    flex-shrink: 0;
+  }
+  .result-rank.first { color: var(--accent); }
+  .result-info { flex: 1; min-width: 0; }
+  .result-title {
+    font-family: var(--serif);
+    font-size: 15px;
+    font-weight: 600;
+    margin-bottom: 2px;
+  }
+  .result-meta { font-size: 12px; color: var(--ink-muted); }
+  .result-bar-wrap {
+    width: 120px;
+    flex-shrink: 0;
+  }
+  .result-pct {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--ink-muted);
+    text-align: right;
+    margin-bottom: 4px;
+  }
+  .result-bar {
+    height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .result-fill {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 2px;
+    transition: width 0.5s ease;
+  }
+  .result-votes {
+    font-size: 12px;
+    color: var(--ink-faint);
+    text-align: right;
+    margin-top: 3px;
+  }
+
+  /* ── NOTICE ── */
+  .notice {
+    font-size: 12px;
+    color: var(--ink-faint);
+    margin-top: 16px;
+    font-style: italic;
+  }
+
+  @media (max-width: 600px) {
+    header, .legend, .tabs { padding-left: 20px; padding-right: 20px; }
+    main { padding: 24px 20px 48px; }
+    .book-grid { grid-template-columns: repeat(auto-fill, minmax(155px, 1fr)); gap: 14px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Clube do Livro<br>Vote no próximo!</h1>
+  <p>Escolha o livro que você quer ler no próximo mês</p>
+</header>
+
+<div class="legend">
+  <div class="legend-item"><div class="legend-dot" style="background:#2E6B4F"></div>lendo agora</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#4A3D35"></div>já lemos</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#C4572A"></div>disponível para voto</div>
+</div>
+
+<div class="tabs">
+  <button class="tab active" onclick="setTab('votar')">Votar</button>
+  <button class="tab" onclick="setTab('resultados')">Resultados</button>
+</div>
+
+<main>
+  <!-- VOTAR -->
+  <div id="tab-votar">
+    <div class="voter-row">
+      <label for="voter-name">Seu nome:</label>
+      <input class="voter-input" id="voter-name" type="text" placeholder="ex: Giovanna" autocomplete="off">
+    </div>
+    <div class="book-grid" id="book-grid"></div>
+    <div class="submit-area">
+      <button class="submit-btn" id="submit-btn" onclick="submitVote()" disabled>Registrar voto</button>
+      <span class="selected-label" id="selected-label">Nenhum livro selecionado</span>
+      <span class="confirm-msg" id="confirm-msg">✓ Voto registrado!</span>
+    </div>
+    <p class="notice">Os votos ficam salvos neste navegador.</p>
+  </div>
+
+  <!-- RESULTADOS -->
+  <div id="tab-resultados" style="display:none">
+    <p class="results-header" id="results-header">— votos registrados</p>
+    <div id="results-list"></div>
+  </div>
+</main>
+
+<script>
+const books = [
+  { id:1,  title:"Já que você perguntou",        author:"Anna Todd",                proposer:"Anna",        genre:"Romance",                status:"done",      cover:"" },
+  { id:2,  title:"Nem te conto",                  author:"David Nicholls",           proposer:"Fer U",       genre:"Romance contemporâneo",  status:"available", cover:"" },
+  { id:3,  title:"Garotas brilhantes",            author:"Elisa Albert",             proposer:"Elisa Baggio",genre:"Ficção literária",       status:"available", cover:"" },
+  { id:4,  title:"Jantar secreto",                author:"Stephanie Danler",         proposer:"Amanda",      genre:"Ficção literária",       status:"done",      cover:"" },
+  { id:5,  title:"Como arruinar um casamento",    author:"Noa Becker",               proposer:"Nicole",      genre:"Comédia romântica",      status:"done",      cover:"" },
+  { id:6,  title:"Meio sol amarelo",              author:"Chimamanda Ngozi Adichie", proposer:"Fer C",       genre:"Ficção histórica",       status:"available", cover:"https://covers.openlibrary.org/b/isbn/9788535914849-M.jpg" },
+  { id:7,  title:"Segredos",                      author:"Harlan Coben",             proposer:"Fer C",       genre:"Suspense / Thriller",    status:"available", cover:"" },
+  { id:8,  title:"O massacre da Família Hope",    author:"Vincent Villeminot",       proposer:"Giovanna",    genre:"Terror / Suspense",      status:"current",   cover:"" },
+  { id:9,  title:"Com amor, mamãe",               author:"Jojo Moyes",               proposer:"Bruna",       genre:"Romance / Drama",        status:"available", cover:"" },
+  { id:10, title:"Tudo que deixamos inacabado",   author:"Rebecca Yarros",           proposer:"Bruna",       genre:"Romance / New Adult",    status:"available", cover:"" },
+  { id:11, title:"Uma família feliz",             author:"Raphael Montes",           proposer:"Fer C",       genre:"Thriller psicológico",   status:"available", cover:"" },
+  { id:12, title:"Amor(es) verdadeiro(s)",        author:"Taylor Jenkins Reid",      proposer:"Elisa F.",    genre:"Romance contemporâneo",  status:"available", cover:"" },
+];
+
+const synopses = {
+  1: "Uma história emocionante de amor e autodescoberta que acompanha personagens em momentos decisivos de suas vidas.",
+  2: "Com humor e leveza, acompanha histórias de pessoas navegando pelos altos e baixos das relações humanas.",
+  3: "Um retrato íntimo e perturbador de amizade feminina, ambição e os preços cobrados pela criatividade.",
+  4: "Nos bastidores de um restaurante de Nova York, uma jovem se envolve em relações perigosas enquanto descobre a si mesma.",
+  5: "Uma noiva improvável, um fotógrafo encantador e um casamento prestes a ir por água abaixo — com muito humor pelo caminho.",
+  6: "Ambientado na Guerra de Biafra nos anos 60, acompanha três personagens cujas vidas se entrelaçam em meio a amor, traição e sobrevivência.",
+  7: "Um thriller de tirar o fôlego sobre mentiras enterradas no passado e os segredos que as famílias guardam a qualquer custo.",
+  8: "Uma família desaparece misteriosamente em sua mansão isolada. O que começou como uma busca revela horrores inimagináveis.",
+  9: "Cartas trocadas através do tempo revelam uma história de amor, perda e os laços inquebráveis entre mãe e filha.",
+  10: "Entre segredos do passado e um amor proibido no presente, dois jovens descobrem que algumas histórias precisam ser concluídas.",
+  11: "Do autor de 'Suicídio perfeito', uma perturbadora história sobre os limites da perfeição e as trevas que se escondem sob superfícies impecáveis.",
+  12: "Uma jornalista investiga a vida de uma estrela do rock dos anos 90, descobrindo verdades sobre amor, fama e identidade.",
+};
+
+let votes = JSON.parse(localStorage.getItem('clubeVotosV2') || '{}');
+let selectedId = null;
+
+function saveVotes() { localStorage.setItem('clubeVotosV2', JSON.stringify(votes)); }
+
+function setTab(tab) {
+  document.getElementById('tab-votar').style.display = tab === 'votar' ? '' : 'none';
+  document.getElementById('tab-resultados').style.display = tab === 'resultados' ? '' : 'none';
+  document.querySelectorAll('.tab').forEach((t,i) => t.classList.toggle('active', (i===0&&tab==='votar')||(i===1&&tab==='resultados')));
+  if (tab === 'resultados') renderResults();
+}
+
+function renderCards() {
+  const grid = document.getElementById('book-grid');
+  grid.innerHTML = books.map(b => {
+    const isAvail = b.status === 'available';
+    let badge = '';
+    if (b.status === 'done') badge = '<span class="status-badge badge-done">já lemos</span>';
+    if (b.status === 'current') badge = '<span class="status-badge badge-current">lendo agora</span>';
+
+    let cardClass = 'book-card';
+    if (b.status === 'done') cardClass += ' done';
+    else if (b.status === 'current') cardClass += ' current';
+    else { cardClass += ' available'; if (selectedId === b.id) cardClass += ' selected'; }
+
+    const coverHtml = b.cover
+      ? `<img src="${b.cover}" alt="capa: ${b.title}" onerror="this.outerHTML='<div class=cover-placeholder><span class=book-icon>📖</span><span>${b.title}</span></div>'">`
+      : `<div class="cover-placeholder"><span class="book-icon">📖</span><span>${b.title}</span></div>`;
+
+    const voteBtn = isAvail
+      ? `<button class="vote-btn ${selectedId===b.id?'active':''}" onclick="selectBook(${b.id})">${selectedId===b.id?'✓ selecionado':'selecionar'}</button>`
+      : '';
+
+    return `<div class="${cardClass}">
+      <div class="cover-wrap">${badge}${coverHtml}</div>
+      <div class="card-body">
+        <p class="card-title">${b.title}</p>
+        <p class="card-author">${b.author}</p>
+        <span class="card-genre">${b.genre}</span>
+        <p class="card-synopsis">${synopses[b.id]||''}</p>
+        <p class="card-proposer">Indicação: ${b.proposer}</p>
+        ${voteBtn}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function selectBook(id) {
+  const name = document.getElementById('voter-name').value.trim();
+  if (!name) {
+    const inp = document.getElementById('voter-name');
+    inp.classList.add('error');
+    inp.focus();
+    inp.addEventListener('input', () => inp.classList.remove('error'), { once: true });
+    return;
+  }
+  selectedId = selectedId === id ? null : id;
+  const book = books.find(b => b.id === id);
+  document.getElementById('selected-label').textContent = selectedId ? `"${book.title}" selecionado` : 'Nenhum livro selecionado';
+  document.getElementById('submit-btn').disabled = !selectedId;
+  document.getElementById('confirm-msg').style.display = 'none';
+  renderCards();
+}
+
+function submitVote() {
+  const name = document.getElementById('voter-name').value.trim();
+  if (!name || !selectedId) return;
+  votes[name] = selectedId;
+  saveVotes();
+  document.getElementById('confirm-msg').style.display = 'inline';
+  document.getElementById('submit-btn').disabled = true;
+  document.getElementById('selected-label').textContent = 'Voto registrado com sucesso!';
+  selectedId = null;
+  renderCards();
+}
+
+function renderResults() {
+  const counts = {};
+  Object.values(votes).forEach(id => { counts[id] = (counts[id]||0)+1; });
+  const total = Object.values(counts).reduce((a,b)=>a+b,0);
+  document.getElementById('results-header').textContent = `${Object.keys(votes).length} voto(s) registrado(s)`;
+
+  const available = books.filter(b => b.status === 'available');
+  const sorted = [...available].sort((a,b)=>(counts[b.id]||0)-(counts[a.id]||0));
+
+  document.getElementById('results-list').innerHTML = sorted.map((b,i) => {
+    const c = counts[b.id]||0;
+    const pct = total ? Math.round(c/total*100) : 0;
+    return `<div class="result-row">
+      <div class="result-rank ${i===0&&c>0?'first':''}">${i+1}</div>
+      <div class="result-info">
+        <div class="result-title">${b.title}</div>
+        <div class="result-meta">${b.author} · Indicação: ${b.proposer}</div>
+      </div>
+      <div class="result-bar-wrap">
+        <div class="result-pct">${pct}%</div>
+        <div class="result-bar"><div class="result-fill" style="width:${pct}%"></div></div>
+        <div class="result-votes">${c} voto${c!==1?'s':''}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+document.getElementById('voter-name').addEventListener('input', () => {
+  document.getElementById('voter-name').classList.remove('error');
+});
+
+renderCards();
+</script>
+</body>
+</html>
